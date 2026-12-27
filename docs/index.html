@@ -295,7 +295,7 @@ function usesOf(r){
     const t=r.potWhy?r.potWhy:j.radiator?"işte radyatör var, yanına havlupan teklif edilebilir":bath?(strong?j.place+" işi, banyo olur, havlupan girebilir":j.place+" işi, tesisat kapsamda, havlupan girebilir"):j.place=="spor / havuz"?"duş ve soyunma alanı varsa havlupan girebilir":strong?"tesisat işi, banyo olup olmadığı ilanda belli değil":"dolaylı, tesisat kapsamda ama banyo belli değil";
     o.push(["Havlupan",t]);
   }
-  if(p.flex&&S.product!="havlupan"){const k=(p.flex.kinds||["gaz"]).map(x=>KIND[x]||x);o.push(["Flex",k.join(", ")+(p.flex.reasons.length?" ("+p.flex.reasons.filter(x=>x!="öncelikli ülke").join(", ")+")":"")+(p.flex.grade=="B"?", ihtimal zayıf":"")])}
+  if(p.flex&&S.product!="havlupan"){const k=(p.flex.kinds||["gaz"]).map(x=>KIND[x]||x);o.push(["Flex",k.join(", ")+(p.flex.reasons.length?" ("+p.flex.reasons.filter(x=>x!="öncelikli ülke").join(", ")+")":"")+(p.flex.grade=="B"?", ihtimal zayıf":"")+((p.flex.kinds||["gaz"]).includes("gaz")?"":" · gaz dışı, önce fabrikaya sor")])}
   return o;
 }
 const jobLine=r=>{const j=r.job||{};return [j.type,j.place,r.value?money(r.value,r.cur)+(r.winners.length>1?" (toplam, "+r.winners.length+" firma)":""):""].filter(Boolean).join(" · ")};
