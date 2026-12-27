@@ -202,7 +202,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
   <div>
     <div class="badge">🛡️ Kaynak: <b>TED</b> · AB resmi ihale bülteni</div>
     <h1>Isıtma ve tesisat ihalelerini kazanan firmalar, <em>tek haritada</em></h1>
-    <p class="lead">Avrupa'da radyatör, havlupan, ısıtma ve sıhhi tesisat işi kazanan firmaları her hafta otomatik topluyoruz. Kim, nerede, hangi işi aldı; Türkçe özetiyle.</p>
+    <p class="lead">Avrupa'da havlupan ve flexin girdiği işleri (ısıtma, sıhhi tesisat, kombi, doğalgaz tesisatı) kazanan firmaları her hafta otomatik topluyoruz. Kim, nerede, hangi işi aldı; Türkçe özetiyle.</p>
     <div class="kpis">
       <div class="kpi"><b id="kA">–</b><span>A: doğrudan ilgili ihale</span></div>
       <div class="kpi"><b id="kB">–</b><span>B: tam paket / bakım</span></div>
@@ -226,6 +226,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
   <div class="sec-h"><div><h2>Kazanan firmalar</h2><p id="winTxt">Son 30 günde sonuçlanan ihaleler</p></div></div>
   <div class="filters">
     <div class="frow">
+      <select class="sel" id="product" title="Hangi ürüne göre bakılsın"><option value="all" selected>Ürün: hepsi</option><option value="havlupan">Ürün: Havlupan</option><option value="flex">Ürün: Flex</option></select>
       <span class="pill on" data-g="A"><span class="dot A"></span>A: doğrudan ilgili <span class="n" id="nA"></span></span>
       <span class="pill" data-g="B"><span class="dot B"></span>B: tam paket / bakım <span class="n" id="nB"></span></span>
       <div class="dd" id="ddC"><span class="pill" id="ddCbtn">🌍 Ülke seç <span class="n" id="ddCn"></span> ▾</span>
@@ -250,7 +251,8 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-s
     <div class="how">
       <div><b><span class="dot A"></span> A: doğrudan ilgili</b><p>İhale başlığında radyatör/havlupan geçiyor; ya da başlıkta açıkça ısıtma veya sıhhi tesisat işi yazıyor ve ihalenin resmi kodu (CPV) da ısıtma/tesisat. Doğrudan yazılacak firmalar.</p></div>
       <div><b><span class="dot B"></span> B: tam paket / bakım</b><p>İhalenin kodunda merkezi ısıtma veya tesisat var ama başlık genel (ör. okul binası yapımı: firma büyük ihtimalle tam paket yüklenici). Ya da ısıtma bakım/çerçeve sözleşmesi.</p></div>
-      <div><b>Uygunluk puanı (0-100)</b><p>Her ihale tek tek okunup havlupan/radyatör ihtiyacına göre değerlendirilir (konut, hastane odası, duş alanı, radyatör adedi). Üstüne firma tipi eklenir: toptancı +15, banyo showroom'u olan +10, büyük grup +5; A ilan +5, öncelikli ülke +5.</p></div>
+      <div><b>Flex için ne aranıyor?</b><p>Gaz hortumu ilanlarda adıyla neredeyse hiç geçmiyor. Bu yüzden takıldığı işler aranır. A: kombi değişimi ya da bakımı, konutlarda bina içi gaz tesisatı. B: gaz işi var ama konut değil ya da kapsamı belirsiz. Laboratuvar gazı, medikal gaz, sokak şebekesi ve gaz sökümü elenir.</p></div>
+      <div><b>Uygunluk puanı (0-100)</b><p>Havlupanda her ihale tek tek okunup havlupan/radyatör ihtiyacına göre değerlendirilir; flexte puan kurala göre otomatik verilir (konut, hastane odası, duş alanı, radyatör adedi). Üstüne firma tipi eklenir: toptancı +15, banyo showroom'u olan +10, büyük grup +5; A ilan +5, öncelikli ülke +5.</p></div>
       <div><b>Elenenler (gösterilmez)</b><p>Sadece havalandırma, klima, elektrik, asansör; kanalizasyon, atık su, bölgesel ısıtma şebekesi, şantiye kış ısıtması gibi radyatör almayacak işler. Başlık 24 AB dilinde taranır.</p></div>
     </div>
   </div>
@@ -271,8 +273,16 @@ const money=(v,c)=>v?Number(v).toLocaleString("tr-TR",{maximumFractionDigits:0})
 const keyOf=w=>(w.name||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim()+"|"+(w.country||"");
 
 let D=null,E={notices:{},companies:{}};
-const S={grades:new Set(["A"]),countries:new Set(),onlySite:false,q:"",period:30,sort:"pot",view:"table",minpot:0};
+const S={grades:new Set(["A"]),countries:new Set(),onlySite:false,q:"",period:30,sort:"pot",view:"table",minpot:0,product:"all"};
 
+const PN={havlupan:"Havlupan",flex:"Flex"};
+// Eski veride ürün ayrımı yok; o kayıtlar havlupan sayılır.
+const prods=r=>r.products||(r.products={havlupan:{grade:r.grade,score:r.score,reasons:r.reasons}});
+function applyProduct(){D.rows.forEach(r=>{const p=prods(r);const x=S.product=="all"?Object.values(p).sort((a,b)=>a.grade.localeCompare(b.grade)||b.score-a.score)[0]:p[S.product];if(x){r.grade=x.grade;r.score=x.score;r.reasons=x.reasons}})}
+const inProduct=r=>S.product=="all"||!!prods(r)[S.product];
+const prodTags=r=>Object.keys(prods(r)).map(k=>`<span class="tag">${PN[k]}</span>`).join(" ");
+// Ekrandaki gerekçe: havlupanda elle yazılan not, flexte kuralın bulduğu işaretler.
+const whyOf=r=>{const p=prods(r);const f=p.flex?"Flex: "+p.flex.reasons.join(", "):"";if(S.product=="flex")return f;if(S.product=="havlupan")return p.havlupan?r.potWhy:"";return [p.havlupan&&r.potWhy,f].filter(Boolean).join(" · ")};
 function enrichRow(r){
   const en=E.notices[r.pub]||{};
   r.titleTr=en.titleTr||""; r.short=en.short||""; r.detail=en.detail||""; r.pot=en.pot||null; r.potWhy=en.potWhy||"";
@@ -283,12 +293,12 @@ function enrichRow(r){
 async function load(){
   const [d,e]=await Promise.all([fetch("data.json?v="+Date.now()).then(r=>r.json()),fetch("enrich.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null)]);
   D=d; if(e)E=e;
-  D.rows.forEach(enrichRow);
+  D.rows.forEach(enrichRow); applyProduct();
   const u=new Date(D.updatedAt); $("#upd").textContent="Güncelleme: "+u.toLocaleDateString("tr-TR");
   await loadPeopleStatus(); await loadPeople(); buildCountry(); render(); initGlobe(); if(Object.keys(pending()).length||Object.values(PST).some(s=>s.status=="working"))startPoll();
 }
 function inPeriod(r){const t=new Date();t.setDate(t.getDate()-S.period);return r.date>=t.toISOString().slice(0,10)}
-function base(){return D.rows.filter(r=>inPeriod(r)&&(!S.countries.size||S.countries.has(r.country))&&(!S.onlySite||r.hasSite)&&(!S.q||r.blob.includes(S.q)))}
+function base(){return D.rows.filter(r=>inPeriod(r)&&inProduct(r)&&(!S.countries.size||S.countries.has(r.country))&&(!S.onlySite||r.hasSite)&&(!S.q||r.blob.includes(S.q)))}
 function filtered(){
   const rows=base().filter(r=>S.grades.has(r.grade));
   const ms=r=>Math.max(...r.winners.map(w=>rowScore(r,w)));const by={pot:(a,b)=>ms(b)-ms(a)||b.date.localeCompare(a.date),rel:(a,b)=>a.grade.localeCompare(b.grade)||b.score-a.score||b.date.localeCompare(a.date),date:(a,b)=>b.date.localeCompare(a.date),val:(a,b)=>(+b.value||0)-(+a.value||0)}[S.sort];
@@ -305,7 +315,7 @@ function render(){
   syncCountryUI();
   const b=base(),rows=filtered();
   $("#nA").textContent=b.filter(r=>r.grade=="A").length;$("#nB").textContent=b.filter(r=>r.grade=="B").length;
-  const all=D.rows.filter(inPeriod);
+  const all=D.rows.filter(r=>inPeriod(r)&&inProduct(r));
   $("#kA").textContent=all.filter(r=>r.grade=="A").length;$("#kB").textContent=all.filter(r=>r.grade=="B").length;
   $("#kF").textContent=new Set(all.flatMap(r=>r.winners.map(w=>w.name.toLowerCase()))).size;$("#kC").textContent=new Set(all.map(r=>r.country)).size;
   $("#winTxt").textContent=`Son ${S.period} günde sonuçlanan ihaleler · ${fmtD(D.window.from.replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"))} – ${fmtD(D.window.to.replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"))}`;
@@ -328,13 +338,13 @@ function card(r){
   const firms=r.winners.slice(0,3).map(w=>`<div><div class="firm">${esc(w.name)}</div>${w.website?`<a class="firm-site" href="${esc(w.website)}" target="_blank" rel="noopener">${esc(w.website.replace(/^https?:\/\//,""))}</a>`:'<span class="firm-site none">site bulunamadı</span>'}</div>`).join("")+(r.winners.length>3?`<div class="c-orig">+${r.winners.length-3} firma daha</div>`:"");
   return `<article class="card" id="n-${r.pub}">
   <div class="c-main"><div>
-    <div class="c-meta"><span class="g ${r.grade}">${r.grade}</span><span>${flag(r.country)} ${esc(cname(r.country))}</span><span>📍 ${esc(r.place||r.city||"–")}</span><span>🗓️ ${fmtD(r.date)}</span>${prio?'<span class="tag prio">öncelikli ülke</span>':""}${r.framework?'<span class="tag">çerçeve anlaşma</span>':""}</div>
+    <div class="c-meta"><span class="g ${r.grade}">${r.grade}</span><span>${flag(r.country)} ${esc(cname(r.country))}</span><span>📍 ${esc(r.place||r.city||"–")}</span><span>🗓️ ${fmtD(r.date)}</span>${prodTags(r)}${prio?'<span class="tag prio">öncelikli ülke</span>':""}${r.framework?'<span class="tag">çerçeve anlaşma</span>':""}</div>
     <h3 class="c-title">${esc(title)}</h3>${r.titleTr?`<p class="c-orig">Orijinal başlık: ${esc(r.title)}</p>`:""}
-    <p class="c-sum">${esc(short)}</p>${r.pot?`<p style="margin:8px 0 0"><span class="sc ${scCls(Math.max(...r.winners.map(w=>rowScore(r,w))))}">${Math.max(...r.winners.map(w=>rowScore(r,w)))}</span> <span style="font-size:12.5px;color:#6a4a00;font-weight:600">${esc(r.potWhy)}</span></p>`:""}
+    <p class="c-sum">${esc(short)}</p>${whyOf(r)?`<p style="margin:8px 0 0"><span class="sc ${scCls(Math.max(...r.winners.map(w=>rowScore(r,w))))}">${Math.max(...r.winners.map(w=>rowScore(r,w)))}</span> <span style="font-size:12.5px;color:#6a4a00;font-weight:600">${esc(whyOf(r))}</span></p>`:""}
   </div>
   <div class="c-side"><span class="lbl">Kazanan firma${r.winners.length>1?"lar":""}</span>${firms}<span class="lbl" style="margin-top:4px">Sözleşme bedeli</span><span class="money">${money(r.value,r.cur)}</span><button class="more-btn">Daha fazla bilgi ▾</button></div></div>
   <div class="detail"><div class="dgrid">
-    <div class="dbox">${r.pot?`<div class="potbox">Uygunluk puanı: <b>${Math.max(...r.winners.map(w=>rowScore(r,w)))}/100</b><br>${esc(r.potWhy)}</div>`:""}<h5>İhale ne hakkında?</h5><p>${esc(r.detail||r.short||"Türkçe açıklama bir sonraki güncellemede eklenecek. Aşağıdaki orijinal metne bakabilirsiniz.")}</p>
+    <div class="dbox">${whyOf(r)?`<div class="potbox">Uygunluk puanı: <b>${Math.max(...r.winners.map(w=>rowScore(r,w)))}/100</b><br>${esc(whyOf(r))}</div>`:""}<h5>İhale ne hakkında?</h5><p>${esc(r.detail||r.short||"Türkçe açıklama bir sonraki güncellemede eklenecek. Aşağıdaki orijinal metne bakabilirsiniz.")}</p>
       <div class="facts">
         <div class="fact"><span>İşin yapıldığı yer</span><b>${esc(r.place||r.city||"–")}${r.post?" ("+esc(r.post)+")":""}, ${esc(cname(r.country))}</b></div>
         <div class="fact"><span>İhaleyi açan kurum</span><b>${esc(r.buyer)}</b></div>
@@ -357,8 +367,10 @@ function card(r){
 }
 const REPO="TuanaKardil/ted-ihale-kazananlari";
 function rowScore(r,w){
-  let s=r.pot?({5:80,4:65,3:45,2:25,1:8})[r.pot]:Math.round((r.score||0)*.55);
-  if(r.grade=="A")s+=5;
+  const p=prods(r),pt=[];
+  if(p.havlupan&&S.product!="flex")pt.push((r.pot?({5:80,4:65,3:45,2:25,1:8})[r.pot]:Math.round((p.havlupan.score||0)*.55))+(p.havlupan.grade=="A"?5:0));
+  if(p.flex&&S.product!="havlupan")pt.push(Math.round((p.flex.score||0)*.8)+(p.flex.grade=="A"?5:0));
+  let s=Math.max(0,...pt);
   const t=(w&&w.type)||"";
   if(/Toptancı|distribütör/i.test(t))s+=15; else if(/showroom|perakende/i.test(t))s+=10; else if(/grup|büyük/i.test(t))s+=5;
   if(D.priorityCountries.includes(r.country))s+=5;
@@ -375,8 +387,8 @@ async function loadPeopleStatus(){
 }
 async function loadPeople(){try{PEOPLE=await fetch("people.json?v="+Date.now()).then(r=>r.ok?r.json():{})}catch(e){PEOPLE={}}}
 const shortCo=c=>(c||"").replace(/\b(GmbH|KG|AG|SE|mbH|Co\.?|& Co\.?|Gesellschaft.*|EOOD|SARL|S\.?A\.?|Ges\.m\.b\.H\.?|Dipl\.\s?Ing\.?)\b/gi,"").replace(/[&+]/g," ").replace(/\s+/g," ").trim();
-const NOTE=(n,co)=>{const first=(n||"").split(/\s+/)[0];const base=c=>`Hi ${first}, I'm Berk from SRC Group, one of Türkiye's largest towel radiator manufacturers. I'd like to explore supplying ${c}. If someone else handles this, I'd appreciate a pointer. Thanks!`;let t=base(shortCo(co));if(t.length>200)t=base("your company");return t};
-window.connectTo=(k,i,co)=>{const x=PEOPLE[k].people[i];const note=NOTE(x.name,co);
+const NOTE=(n,co,flex)=>{const first=(n||"").split(/\s+/)[0];const base=c=>`Hi ${first}, I'm Berk from SRC Group, ${flex?"a Turkish manufacturer of stainless steel gas hoses (EN 14800)":"one of Türkiye's largest towel radiator manufacturers"}. I'd like to explore supplying ${c}. If someone else handles this, I'd appreciate a pointer. Thanks!`;let t=base(shortCo(co));if(t.length>200)t=base("your company");return t};
+window.connectTo=(k,i,co)=>{const x=PEOPLE[k].people[i];const mine=D.rows.filter(r=>r.winners.some(w=>keyOf(w)==k));const note=NOTE(x.name,co,S.product=="flex"||(mine.length>0&&mine.every(r=>!prods(r).havlupan)));
   try{navigator.clipboard.writeText(note)}catch(e){}
   window.open(x.linkedin,"_blank");
   toast(`<b>${esc(x.name)}</b> profili açıldı. Davet notu panoya kopyalandı:<br><i>${esc(note)}</i><br><br>LinkedIn'de: <b>Bağlantı kur</b> → <b>Not ekle</b> → yapıştır → <b>Gönder</b>`);
@@ -403,7 +415,7 @@ function peopleCell(w,r){
 function whyCell(w){const p=PEOPLE&&PEOPLE[keyOf(w)];return p&&p.why?esc(p.why):"–"}
 function phoneOf(w){const p=PEOPLE&&PEOPLE[keyOf(w)];return (p&&p.phone)||w.phone||""}
 function stars(n){n=n||0;return "★".repeat(n)+"<i>"+"★".repeat(5-n)+"</i>"}
-const COLS=[["pot","Puan"],["winner","Kazanan firma"],["people","İlgili kişiler"],["pwhy","Neden bu kişiler"],["phone","Telefon"],["li","LinkedIn"],["type","Tip"],["site","Web sitesi"],["email","E-posta"],["wcity","Şehir"],["size","Büyüklük"],["about","Firma hakkında"],["grade","Not"],["job","Kazandığı iş"],["sum","Özet"],["why","Puan gerekçesi"],["place","İşin yeri"],["country","Ülke"],["buyer","Alıcı kurum"],["value","Bedel"],["subs","Teklif"],["date","Yayın"],["cdate","Sözleşme"],["ted","TED"],["more",""]];
+const COLS=[["pot","Puan"],["winner","Kazanan firma"],["people","İlgili kişiler"],["pwhy","Neden bu kişiler"],["phone","Telefon"],["li","LinkedIn"],["type","Tip"],["site","Web sitesi"],["email","E-posta"],["wcity","Şehir"],["size","Büyüklük"],["about","Firma hakkında"],["grade","Not"],["prod","Ürün"],["job","Kazandığı iş"],["sum","Özet"],["why","Puan gerekçesi"],["place","İşin yeri"],["country","Ülke"],["buyer","Alıcı kurum"],["value","Bedel"],["subs","Teklif"],["date","Yayın"],["cdate","Sözleşme"],["ted","TED"],["more",""]];
 function table(rows){
   const list=[];rows.forEach(r=>r.winners.forEach(w=>list.push({r,w,s:rowScore(r,w)})));
   if(S.sort=="pot")list.sort((a,b)=>b.s-a.s||b.r.date.localeCompare(a.r.date));
@@ -421,9 +433,10 @@ function table(rows){
    <td class="nw">${esc(({micro:"Mikro",small:"Küçük",medium:"Orta",large:"Büyük",sme:"KOBİ"})[w.size]||w.size||"–")}</td>
    <td class="wL">${esc(w.about||"–")}</td>
    <td><span class="g ${r.grade}">${r.grade}</span></td>
+   <td class="nw">${prodTags(r)}</td>
    <td class="wL"><b>${esc(r.titleTr||r.title)}</b></td>
    <td class="wL">${esc(r.short||"–")}</td>
-   <td class="wL">${esc(r.potWhy||"–")}</td>
+   <td class="wL">${esc(whyOf(r)||"–")}</td>
    <td class="wS">${esc(r.place||r.city||"–")}</td>
    <td class="nw">${flag(r.country)} ${esc(cname(r.country))}</td>
    <td class="wM">${esc(r.buyer)}</td>
@@ -472,6 +485,7 @@ document.addEventListener("click",e=>{if(!$("#ddC").contains(e.target))$("#ddC")
 $$(".dd-tools button").forEach(b=>b.onclick=()=>{const a=b.dataset.a;S.countries.clear();if(a=="all")$$("#ddClist input").forEach(i=>S.countries.add(i.value));if(a=="prio")D.priorityCountries.forEach(c=>S.countries.add(c));render()});
 $("#onlySite").onclick=()=>{S.onlySite=!S.onlySite;$("#onlySite").classList.toggle("on",S.onlySite);render()};
 $("#period").onchange=e=>{S.period=+e.target.value;render()};
+$("#product").onchange=e=>{S.product=e.target.value;applyProduct();render()};
 $("#sort").onchange=e=>{S.sort=e.target.value;render()};
 $("#minpot").onchange=e=>{S.minpot=+e.target.value;render()};
 $$(".viewtog button").forEach(b=>b.onclick=()=>{S.view=b.dataset.v;$$(".viewtog button").forEach(x=>x.classList.toggle("on",x==b));render()});
@@ -479,9 +493,9 @@ $("#drawer").onclick=e=>{if(e.target.id=="drawer")closeDrawer()};
 document.addEventListener("click",e=>{const th=e.target.closest(".xl th");if(!th)return;const k=th.dataset.k;const m={pot:"pot",value:"val",date:"date",grade:"rel"};if(m[k]){S.sort=m[k];$("#sort").value=m[k]==="rel"?"rel":m[k];render()}});
 let qt;$("#q").oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim().toLowerCase();render()},200)};
 $("#csv").onclick=()=>{
-  const h=["Uygunluk puanı (0-100)","Potansiyel gerekçesi","Firma tipi","Firma hakkında","Telefon","Firma LinkedIn","İlgili kişiler","Neden bu kişiler","Not","Ülke","Yer","Yayın","Kazandığı iş (TR)","Özet (TR)","Orijinal başlık","Kazanan firma","Firma şehri","Firma büyüklüğü","Web sitesi","E-posta","Alıcı kurum","Bedel","Para birimi","TED linki"];
+  const h=["Ürün","Uygunluk puanı (0-100)","Potansiyel gerekçesi","Firma tipi","Firma hakkında","Telefon","Firma LinkedIn","İlgili kişiler","Neden bu kişiler","Not","Ülke","Yer","Yayın","Kazandığı iş (TR)","Özet (TR)","Orijinal başlık","Kazanan firma","Firma şehri","Firma büyüklüğü","Web sitesi","E-posta","Alıcı kurum","Bedel","Para birimi","TED linki"];
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const L=[h.map(q).join(";")];
-  filtered().forEach(r=>r.winners.forEach(w=>L.push([rowScore(r,w),r.potWhy,w.type,w.about,phoneOf(w),w.linkedin||((PEOPLE||{})[keyOf(w)]||{}).companyLinkedin||"",(PEOPLE&&PEOPLE[keyOf(w)]?(PEOPLE[keyOf(w)].people||[]).map(x=>x.name+" ("+x.title+")"+(x.linkedin?" "+x.linkedin:"")).join(" / "):""),(PEOPLE&&PEOPLE[keyOf(w)]?PEOPLE[keyOf(w)].why:""),r.grade,cname(r.country),r.place||r.city,fmtD(r.date),r.titleTr,r.short,r.title,w.name,w.city,SIZE[w.size]||w.size,w.website,w.email,r.buyer,r.value,r.cur,r.url].map(q).join(";"))));
+  filtered().forEach(r=>r.winners.forEach(w=>L.push([Object.keys(prods(r)).map(k=>PN[k]).join(" + "),rowScore(r,w),whyOf(r),w.type,w.about,phoneOf(w),w.linkedin||((PEOPLE||{})[keyOf(w)]||{}).companyLinkedin||"",(PEOPLE&&PEOPLE[keyOf(w)]?(PEOPLE[keyOf(w)].people||[]).map(x=>x.name+" ("+x.title+")"+(x.linkedin?" "+x.linkedin:"")).join(" / "):""),(PEOPLE&&PEOPLE[keyOf(w)]?PEOPLE[keyOf(w)].why:""),r.grade,cname(r.country),r.place||r.city,fmtD(r.date),r.titleTr,r.short,r.title,w.name,w.city,SIZE[w.size]||w.size,w.website,w.email,r.buyer,r.value,r.cur,r.url].map(q).join(";"))));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv;charset=utf-8"}));a.download="ihale-kazananlari.csv";a.click();
 };
 load().catch(e=>{$("#cards").innerHTML=`<div class="empty">Veri yüklenemedi: ${esc(e.message)}</div>`});

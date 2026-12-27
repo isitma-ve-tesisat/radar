@@ -11,7 +11,7 @@ const rows = D.rows.filter((r) => grade === "all" || r.grade === grade);
 let out = [];
 if (mode === "notices") {
   out = rows.filter((r) => !E.notices[r.pub]).map((r) =>
-    `#${r.pub} [${r.grade}] ${r.lang} ${r.country} ${r.place || r.city} | ${r.value || ""} ${r.cur} | alıcı: ${clip(r.buyer, 60)}\nT: ${clip(r.title, 220)}\nD: ${clip(r.desc, 380)}${r.lotDesc && r.lotDesc !== r.desc ? "\nL: " + clip(r.lotDesc, 260) : ""}\nW: ${r.winners.slice(0, 6).map((w) => `${w.name} (${w.city}, ${w.size || "?"})`).join("; ")}${r.winners.length > 6 ? ` +${r.winners.length - 6}` : ""}\n`);
+    `#${r.pub} [${r.grade}] (${Object.keys(r.products || { havlupan: 1 }).join("+")}) ${r.lang} ${r.country} ${r.place || r.city} | ${r.value || ""} ${r.cur} | alıcı: ${clip(r.buyer, 60)}\nT: ${clip(r.title, 220)}\nD: ${clip(r.desc, 380)}${r.lotDesc && r.lotDesc !== r.desc ? "\nL: " + clip(r.lotDesc, 260) : ""}\nW: ${r.winners.slice(0, 6).map((w) => `${w.name} (${w.city}, ${w.size || "?"})`).join("; ")}${r.winners.length > 6 ? ` +${r.winners.length - 6}` : ""}\n`);
 } else {
   const seen = new Set();
   for (const r of rows) {
